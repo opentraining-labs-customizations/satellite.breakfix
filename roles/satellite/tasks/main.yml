@@ -20,13 +20,27 @@
   register: repo_check
   changed_when: false
 
+#- name: Enable Capsule Repository
+#  command: >
+#   hammer repository-set enable
+#    --product "Red Hat Satellite Capsule"
+#    --name "Red Hat Satellite Capsule 6.17 for RHEL 9 x86_64 (RPMs)"
+#    --organization "{{ org_name }}"
+#  when: "'Capsule 6.17 for RHEL 9' not in repo_check.stdout"
+
 - name: Enable Capsule Repository
   command: >
     hammer repository-set enable
     --product "Red Hat Satellite Capsule"
     --name "Red Hat Satellite Capsule 6.17 for RHEL 9 x86_64 (RPMs)"
     --organization "{{ org_name }}"
-  when: "'Capsule 6.17 for RHEL 9' not in repo_check.stdout"
+    --releasever 9 --basearch x86_64
+  register: r
+  changed_when: "'Repository enabled' in r.stdout"
+  failed_when:
+    - r.rc != 0
+    - "'409' not in r.stderr"
+    - "'already enabled' not in (r.stderr | lower)"
 
 - name: Synchronize Satellite Capsule Product
   command: >
